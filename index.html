@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduResult Pro – Result Analysis Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #111827;
+    --bg3: #1a2235;
+    --card: #151d2e;
+    --border: rgba(99,179,237,0.15);
+    --accent: #4f9cf9;
+    --accent2: #7c5cbf;
+    --accent3: #2dd4bf;
+    --gold: #f59e0b;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --warning: #f97316;
+    --text: #e8eef7;
+    --muted: #7a8fa8;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: var(--font-body); background: var(--bg); color: var(--text); min-height:100vh; overflow-x:hidden; }
+
+  /* ===== GRID LINES BG ===== */
+  body::before {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image: linear-gradient(rgba(79,156,249,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(79,156,249,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  /* ===== LAYOUT ===== */
+  .app { display:flex; min-height:100vh; position:relative; z-index:1; }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar {
+    width:260px; background: var(--bg2); border-right:1px solid var(--border);
+    display:flex; flex-direction:column; padding:0; flex-shrink:0;
+    position:sticky; top:0; height:100vh; overflow-y:auto;
+  }
+  .sidebar-brand {
+    padding:24px 20px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:12px;
+  }
+  .brand-icon {
+    width:40px; height:40px; border-radius:10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0;
+  }
+  .brand-text { font-family:var(--font-head); font-size:15px; font-weight:700; letter-spacing:0.3px; }
+  .brand-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+
+  .sidebar-role {
+    padding:14px 20px; margin:12px 16px; background:var(--bg3); border-radius:var(--radius-sm);
+    border:1px solid var(--border); display:flex; gap:10px; align-items:center; cursor:pointer;
+  }
+  .role-avatar { width:32px; height:32px; border-radius:50%; background: linear-gradient(135deg,#4f9cf9,#7c5cbf); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; flex-shrink:0; }
+  .role-info { flex:1; min-width:0; }
+  .role-name { font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .role-badge { font-size:10px; color:var(--accent); background:rgba(79,156,249,0.12); padding:1px 7px; border-radius:20px; display:inline-block; margin-top:2px; }
+
+  .nav-group { padding:8px 12px; }
+  .nav-label { font-size:10px; color:var(--muted); letter-spacing:1.2px; text-transform:uppercase; padding:4px 8px 8px; font-weight:600; }
+  .nav-item {
+    display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:var(--radius-sm);
+    font-size:13.5px; color:var(--muted); cursor:pointer; transition:all 0.18s; margin-bottom:2px;
+    border:1px solid transparent;
+  }
+  .nav-item:hover { color:var(--text); background:var(--bg3); }
+  .nav-item.active { color:var(--accent); background:rgba(79,156,249,0.1); border-color:rgba(79,156,249,0.2); font-weight:500; }
+  .nav-icon { font-size:18px; width:20px; text-align:center; }
+  .nav-badge { margin-left:auto; font-size:10px; background:var(--accent); color:#fff; padding:1px 7px; border-radius:20px; }
+
+  .sidebar-switch {
+    margin:8px 16px; padding:6px; background:var(--bg3); border-radius:var(--radius-sm); border:1px solid var(--border);
+    display:flex; gap:4px;
+  }
+  .switch-btn {
+    flex:1; padding:6px 0; text-align:center; font-size:12px; border-radius:6px; cursor:pointer; transition:all 0.18s; color:var(--muted);
+  }
+  .switch-btn.active { background:var(--accent); color:#fff; font-weight:500; }
+
+  /* ===== MAIN ===== */
+  .main { flex:1; overflow-y:auto; min-width:0; }
+
+  .topbar {
+    background:var(--bg2); border-bottom:1px solid var(--border);
+    padding:16px 28px; display:flex; align-items:center; gap:16px; sticky; top:0; z-index:10;
+    position:sticky; top:0;
+  }
+  .topbar-title { font-family:var(--font-head); font-size:20px; font-weight:700; flex:1; }
+  .topbar-search {
+    display:flex; align-items:center; gap:8px; background:var(--bg3);
+    border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 14px; width:280px;
+  }
+  .topbar-search input { background:none; border:none; outline:none; color:var(--text); font-size:13px; font-family:var(--font-body); width:100%; }
+  .topbar-search input::placeholder { color:var(--muted); }
+  .icon-btn { width:36px; height:36px; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--bg3); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:17px; color:var(--muted); transition:all 0.18s; }
+  .icon-btn:hover { color:var(--text); border-color:var(--accent); }
+
+  /* ===== PAGE SECTIONS ===== */
+  .page { display:none; padding:28px; }
+  .page.active { display:block; }
+
+  /* ===== STAT CARDS ===== */
+  .stat-row { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+  .stat-card {
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:20px; position:relative; overflow:hidden; transition:transform 0.18s, border-color 0.18s;
+  }
+  .stat-card:hover { transform:translateY(-2px); border-color:rgba(79,156,249,0.3); }
+  .stat-card::after {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background: var(--accent-grad, linear-gradient(90deg,var(--accent),var(--accent2)));
+  }
+  .stat-label { font-size:12px; color:var(--muted); font-weight:500; letter-spacing:0.3px; margin-bottom:10px; }
+  .stat-val { font-family:var(--font-head); font-size:28px; font-weight:700; line-height:1; }
+  .stat-sub { font-size:12px; color:var(--muted); margin-top:6px; }
+  .stat-trend { font-size:11px; margin-top:8px; }
+  .trend-up { color:var(--success); }
+  .trend-dn { color:var(--danger); }
+  .stat-icon { position:absolute; right:16px; top:16px; font-size:28px; opacity:0.15; }
+
+  /* ===== SECTION HEADER ===== */
+  .sec-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .sec-title { font-family:var(--font-head); font-size:17px; font-weight:700; }
+  .btn {
+    padding:8px 18px; border-radius:var(--radius-sm); font-size:13px; font-weight:500;
+    cursor:pointer; border:none; transition:all 0.18s; font-family:var(--font-body);
+  }
+  .btn-primary { background:var(--accent); color:#fff; }
+  .btn-primary:hover { background:#3a87e8; }
+  .btn-outline { background:transparent; color:var(--accent); border:1px solid rgba(79,156,249,0.4); }
+  .btn-outline:hover { background:rgba(79,156,249,0.1); }
+  .btn-danger { background:var(--danger); color:#fff; }
+  .btn-success { background:var(--success); color:#fff; }
+  .btn-gold { background:var(--gold); color:#1a1a1a; }
+
+  /* ===== CARDS ===== */
+  .card { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:20px; }
+  .card-title { font-family:var(--font-head); font-size:14px; font-weight:600; color:var(--muted); letter-spacing:0.4px; margin-bottom:16px; text-transform:uppercase; }
+
+  /* ===== GRID LAYOUTS ===== */
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+  .mb-20 { margin-bottom:20px; }
+  .mb-28 { margin-bottom:28px; }
+
+  /* ===== SEARCH ENGINE ===== */
+  .search-engine {
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:28px; margin-bottom:24px;
+  }
+  .search-big { display:flex; gap:12px; margin-bottom:20px; }
+  .search-big input {
+    flex:1; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm);
+    padding:14px 18px; color:var(--text); font-size:15px; font-family:var(--font-body); outline:none; transition:border-color 0.18s;
+  }
+  .search-big input:focus { border-color:var(--accent); }
+  .search-big select {
+    background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm);
+    padding:0 16px; color:var(--text); font-size:13px; font-family:var(--font-body); outline:none; min-width:160px;
+  }
+  .search-filters { display:flex; gap:10px; flex-wrap:wrap; }
+  .filter-chip {
+    padding:6px 14px; border-radius:20px; font-size:12px; font-weight:500; cursor:pointer; border:1px solid var(--border);
+    background:var(--bg3); color:var(--muted); transition:all 0.18s;
+  }
+  .filter-chip.active, .filter-chip:hover { background:rgba(79,156,249,0.12); color:var(--accent); border-color:rgba(79,156,249,0.3); }
+
+  /* ===== RESULT CARD ===== */
+  .result-card {
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:24px; margin-bottom:20px; display:grid; grid-template-columns:auto 1fr auto; gap:24px; align-items:start;
+  }
+  .result-avatar {
+    width:64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-head); font-size:22px; font-weight:700; flex-shrink:0;
+  }
+  .result-info h3 { font-family:var(--font-head); font-size:18px; font-weight:700; margin-bottom:4px; }
+  .result-meta { font-size:13px; color:var(--muted); margin-bottom:12px; }
+  .result-subjects { display:flex; flex-wrap:wrap; gap:8px; }
+  .subject-pill {
+    padding:5px 12px; border-radius:var(--radius-sm); font-size:12px; font-weight:500;
+    background:var(--bg3); border:1px solid var(--border);
+  }
+  .subject-pill .score { font-weight:700; }
+  .result-summary { text-align:center; min-width:140px; }
+  .result-pct { font-family:var(--font-head); font-size:40px; font-weight:800; line-height:1; }
+  .result-grade { font-size:13px; color:var(--muted); margin-top:4px; }
+  .grade-badge {
+    display:inline-block; padding:4px 14px; border-radius:20px; font-size:13px; font-weight:700;
+    margin-top:8px; font-family:var(--font-head);
+  }
+  .grade-A { background:rgba(34,197,94,0.15); color:var(--success); }
+  .grade-B { background:rgba(79,156,249,0.15); color:var(--accent); }
+  .grade-C { background:rgba(249,115,22,0.15); color:var(--warning); }
+  .grade-F { background:rgba(239,68,68,0.15); color:var(--danger); }
+  .rank-badge { font-size:11px; margin-top:6px; color:var(--gold); }
+
+  /* ===== TABLE ===== */
+  .result-table { width:100%; border-collapse:collapse; }
+  .result-table th {
+    text-align:left; padding:10px 14px; font-size:11px; color:var(--muted); letter-spacing:0.8px; text-transform:uppercase;
+    border-bottom:1px solid var(--border); font-weight:600;
+  }
+  .result-table td { padding:12px 14px; font-size:13.5px; border-bottom:1px solid rgba(99,179,237,0.06); vertical-align:middle; }
+  .result-table tr:last-child td { border-bottom:none; }
+  .result-table tr:hover td { background:rgba(79,156,249,0.04); }
+  .prog-bar { height:6px; border-radius:3px; background:var(--bg3); overflow:hidden; width:80px; display:inline-block; vertical-align:middle; margin-left:8px; }
+  .prog-fill { height:100%; border-radius:3px; transition:width 0.8s ease; }
+  .status-pass { color:var(--success); font-weight:600; font-size:12px; }
+  .status-fail { color:var(--danger); font-weight:600; font-size:12px; }
+
+  /* ===== FEE STATUS ===== */
+  .fee-row { display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid rgba(99,179,237,0.06); }
+  .fee-row:last-child { border-bottom:none; }
+  .fee-label { font-size:13px; color:var(--muted); }
+  .fee-amount { font-size:14px; font-weight:600; font-family:var(--font-head); }
+  .fee-status { font-size:11px; padding:3px 10px; border-radius:20px; font-weight:600; }
+  .paid { background:rgba(34,197,94,0.12); color:var(--success); }
+  .due { background:rgba(239,68,68,0.12); color:var(--danger); }
+  .pending { background:rgba(249,115,22,0.12); color:var(--warning); }
+
+  /* ===== LEADERBOARD ===== */
+  .rank-item { display:flex; align-items:center; gap:14px; padding:12px 0; border-bottom:1px solid rgba(99,179,237,0.06); }
+  .rank-num { font-family:var(--font-head); font-size:18px; font-weight:800; width:36px; text-align:center; flex-shrink:0; }
+  .rank-num.r1 { color:var(--gold); }
+  .rank-num.r2 { color:#b0b8c8; }
+  .rank-num.r3 { color:#cd7f32; }
+  .rank-av { width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; flex-shrink:0; }
+  .rank-info { flex:1; }
+  .rank-name { font-weight:500; font-size:14px; }
+  .rank-class { font-size:12px; color:var(--muted); margin-top:2px; }
+  .rank-score { font-family:var(--font-head); font-size:20px; font-weight:700; color:var(--accent); }
+
+  /* ===== ADMIN PANEL ===== */
+  .admin-action-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:24px; }
+  .admin-action {
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:20px; cursor:pointer; transition:all 0.18s; text-align:center;
+  }
+  .admin-action:hover { border-color:rgba(79,156,249,0.4); transform:translateY(-2px); }
+  .admin-action-icon { font-size:32px; margin-bottom:10px; }
+  .admin-action-label { font-size:13px; font-weight:500; }
+  .admin-action-sub { font-size:11px; color:var(--muted); margin-top:4px; }
+
+  /* ===== FORMS ===== */
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  .form-group { display:flex; flex-direction:column; gap:6px; }
+  .form-label { font-size:12px; color:var(--muted); font-weight:500; letter-spacing:0.3px; }
+  .form-input {
+    background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm);
+    padding:10px 14px; color:var(--text); font-size:13px; font-family:var(--font-body); outline:none; transition:border-color 0.18s;
+  }
+  .form-input:focus { border-color:var(--accent); }
+  .form-select { appearance:none; }
+
+  /* ===== TABS ===== */
+  .tab-bar { display:flex; gap:4px; background:var(--bg3); padding:4px; border-radius:var(--radius-sm); margin-bottom:20px; border:1px solid var(--border); width:fit-content; }
+  .tab-btn { padding:8px 20px; border-radius:6px; font-size:13px; cursor:pointer; color:var(--muted); transition:all 0.18s; font-weight:500; border:none; background:none; font-family:var(--font-body); }
+  .tab-btn.active { background:var(--accent); color:#fff; }
+
+  /* ===== CHART WRAPPER ===== */
+  .chart-wrap { position:relative; width:100%; }
+
+  /* ===== PRINT STYLES ===== */
+  @media print {
+    .sidebar, .topbar, .no-print { display:none !important; }
+    .main { overflow:visible; }
+    .page { display:block !important; padding:0; }
+    body { background:#fff; color:#000; }
+    .card, .result-card { background:#fff; border:1px solid #ddd; break-inside:avoid; }
+  }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:1000; display:flex; align-items:center; justify-content:center;
+    opacity:0; pointer-events:none; transition:opacity 0.2s;
+  }
+  .modal-overlay.open { opacity:1; pointer-events:all; }
+  .modal-box {
+    background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius); padding:28px; width:540px; max-width:95vw;
+    transform:translateY(20px); transition:transform 0.2s;
+  }
+  .modal-overlay.open .modal-box { transform:translateY(0); }
+  .modal-title { font-family:var(--font-head); font-size:18px; font-weight:700; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; }
+  .modal-close { cursor:pointer; font-size:20px; color:var(--muted); }
+
+  /* ===== NOTIFICATION ===== */
+  .toast { position:fixed; top:20px; right:20px; z-index:2000; }
+  .toast-msg {
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius-sm);
+    padding:12px 18px; font-size:13px; margin-bottom:8px; display:flex; align-items:center; gap:10px;
+    transform:translateX(110%); transition:transform 0.3s; box-shadow:0 8px 24px rgba(0,0,0,0.4);
+  }
+  .toast-msg.show { transform:translateX(0); }
+  .toast-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+  /* ===== SCORE CIRCLE ===== */
+  .score-circle-wrap { display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .score-circle { width:80px; height:80px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-direction:column; font-family:var(--font-head); }
+  .circle-score { font-size:20px; font-weight:800; line-height:1; }
+  .circle-sub { font-size:10px; color:var(--muted); }
+  .circle-label { font-size:11px; font-weight:600; color:var(--muted); }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:rgba(99,179,237,0.2); border-radius:3px; }
+
+  .sparkline { height:48px; width:120px; display:inline-block; vertical-align:middle; }
+  .empty-state { text-align:center; padding:60px 20px; color:var(--muted); }
+  .empty-icon { font-size:48px; margin-bottom:12px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">🎓</div>
+      <div>
+        <div class="brand-text">EduResult Pro</div>
+        <div class="brand-sub">Academic Portal v2.0</div>
+      </div>
+    </div>
+
+    <!-- Role Switch -->
+    <div style="padding:12px 16px 4px;">
+      <div class="sidebar-switch" id="roleSwitcher">
+        <div class="switch-btn active" onclick="setRole('student')">Student</div>
+        <div class="switch-btn" onclick="setRole('admin')">Admin</div>
+      </div>
+    </div>
+
+    <!-- User card -->
+    <div class="sidebar-role" onclick="showToast('Profile clicked','info')">
+      <div class="role-avatar" id="roleAvatar">RS</div>
+      <div class="role-info">
+        <div class="role-name" id="roleName">Rahul Sharma</div>
+        <div class="role-badge" id="roleBadgeLabel">Student</div>
+      </div>
+      <span style="color:var(--muted);font-size:14px;">⚙</span>
+    </div>
+
+    <!-- Student Nav -->
+    <div class="nav-group" id="studentNav">
+      <div class="nav-label">Student Portal</div>
+      <div class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon">🏠</span>Dashboard</div>
+      <div class="nav-item" onclick="showPage('search')"><span class="nav-icon">🔍</span>Search Result</div>
+      <div class="nav-item" onclick="showPage('myresult')"><span class="nav-icon">📋</span>My Result<span class="nav-badge">New</span></div>
+      <div class="nav-item" onclick="showPage('analysis')"><span class="nav-icon">📊</span>Analysis & Charts</div>
+      <div class="nav-item" onclick="showPage('rank')"><span class="nav-icon">🏆</span>Rankings</div>
+      <div class="nav-item" onclick="showPage('assignments')"><span class="nav-icon">📝</span>Assignments<span class="nav-badge">3</span></div>
+      <div class="nav-item" onclick="showPage('timetable')"><span class="nav-icon">🗓️</span>Timetable</div>
+      <div class="nav-item" onclick="showPage('achievements')"><span class="nav-icon">🏅</span>Achievements</div>
+      <div class="nav-item" onclick="showPage('noticeboard')"><span class="nav-icon">📢</span>Notice Board<span class="nav-badge">2</span></div>
+      <div class="nav-label" style="margin-top:8px;">Quick Actions</div>
+      <div class="nav-item" onclick="printResult()"><span class="nav-icon">🖨️</span>Print / Download</div>
+    </div>
+
+    <!-- Admin Nav -->
+    <div class="nav-group" id="adminNav" style="display:none;">
+      <div class="nav-label">Admin Panel</div>
+      <div class="nav-item active" onclick="showPage('admin')"><span class="nav-icon">⚡</span>Admin Dashboard</div>
+      <div class="nav-item" onclick="showPage('manage')"><span class="nav-icon">👥</span>Manage Students</div>
+      <div class="nav-item" onclick="showPage('upload')"><span class="nav-icon">📤</span>Upload Results</div>
+      <div class="nav-item" onclick="showPage('analysis')"><span class="nav-icon">📊</span>Analytics</div>
+      <div class="nav-item" onclick="showPage('rank')"><span class="nav-icon">🏆</span>Rankings</div>
+      <div class="nav-item" onclick="showPage('noticeboard')"><span class="nav-icon">📢</span>Notice Board</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-title" id="pageTitle">Dashboard</div>
+      <div class="topbar-search">
+        <span>🔍</span>
+        <input type="text" placeholder="Search student, roll no..." id="globalSearch" oninput="globalSearchFn(this.value)">
+      </div>
+      <div class="icon-btn" onclick="showToast('Notifications: 3 new','info')" title="Notifications">🔔</div>
+      <div class="icon-btn" onclick="printResult()" title="Print">🖨️</div>
+      <div class="icon-btn no-print" onclick="showToast('Settings opened','info')" title="Settings">⚙️</div>
+    </div>
+
+    <!-- STUDENT DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="stat-row">
+        <div class="stat-card" style="--accent-grad:linear-gradient(90deg,#4f9cf9,#7c5cbf)">
+          <div class="stat-icon">📚</div>
+          <div class="stat-label">Overall Percentage</div>
+          <div class="stat-val" style="color:var(--accent)">78.4%</div>
+          <div class="stat-sub">6 subjects · Semester 3</div>
+          <div class="stat-trend trend-up">▲ 3.2% from last sem</div>
+        </div>
+        <div class="stat-card" style="--accent-grad:linear-gradient(90deg,#22c55e,#2dd4bf)">
+          <div class="stat-icon">🏆</div>
+          <div class="stat-label">Class Rank</div>
+          <div class="stat-val" style="color:var(--success)">#7</div>
+          <div class="stat-sub">Out of 48 students</div>
+          <div class="stat-trend trend-up">▲ 2 positions up</div>
+        </div>
+        <div class="stat-card" style="--accent-grad:linear-gradient(90deg,#f59e0b,#f97316)">
+          <div class="stat-icon">⭐</div>
+          <div class="stat-label">Grade</div>
+          <div class="stat-val" style="color:var(--gold)">B+</div>
+          <div class="stat-sub">Expected A next sem</div>
+          <div class="stat-trend" style="color:var(--warning)">● 3 more marks for A</div>
+        </div>
+        <div class="stat-card" style="--accent-grad:linear-gradient(90deg,#ef4444,#ec4899)">
+          <div class="stat-icon">✅</div>
+          <div class="stat-label">Subjects Passed</div>
+          <div class="stat-val" style="color:var(--success)">5/6</div>
+          <div class="stat-sub">1 subject needs attention</div>
+          <div class="stat-trend trend-dn">▼ Chemistry: 38/100</div>
+        </div>
+      </div>
+
+      <div class="grid-2 mb-20">
+        <div class="card">
+          <div class="card-title">Subject Performance</div>
+          <div class="chart-wrap" style="height:220px;">
+            <canvas id="subjectChart" role="img" aria-label="Bar chart of subject-wise marks">Subject marks comparison chart</canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Semester Progress</div>
+          <div class="chart-wrap" style="height:220px;">
+            <canvas id="semChart" role="img" aria-label="Line chart of semester-wise performance">Semester progress line chart</canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Recent Result Summary</div>
+          <div class="result-subjects" style="margin-bottom:16px;">
+            <div class="subject-pill">Math <span class="score" style="color:var(--success)">82</span></div>
+            <div class="subject-pill">Physics <span class="score" style="color:var(--accent)">76</span></div>
+            <div class="subject-pill">Chemistry <span class="score" style="color:var(--danger)">38</span></div>
+            <div class="subject-pill">Biology <span class="score" style="color:var(--success)">91</span></div>
+            <div class="subject-pill">English <span class="score" style="color:var(--success)">84</span></div>
+            <div class="subject-pill">CS <span class="score" style="color:var(--accent)">79</span></div>
+          </div>
+          <div class="fee-row"><div class="fee-label">Total Marks</div><div class="fee-amount">450 / 600</div></div>
+          <div class="fee-row"><div class="fee-label">Percentage</div><div class="fee-amount" style="color:var(--accent)">75.0%</div></div>
+          <div class="fee-row"><div class="fee-label">Result</div><div class="fee-amount"><span class="grade-badge grade-B">PASS – B+</span></div></div>
+          <div style="margin-top:14px;display:flex;gap:10px;">
+            <button class="btn btn-primary" onclick="showPage('myresult')">View Full Result</button>
+            <button class="btn btn-outline" onclick="printResult()">Download</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Attendance & Extras</div>
+          <div class="chart-wrap" style="height:180px;">
+            <canvas id="attendChart" role="img" aria-label="Doughnut chart of attendance breakdown">Attendance pie chart</canvas>
+          </div>
+          <div class="fee-row" style="margin-top:8px;"><div class="fee-label">Present</div><div class="fee-amount" style="color:var(--success)">142 days</div></div>
+          <div class="fee-row"><div class="fee-label">Absent</div><div class="fee-amount" style="color:var(--danger)">18 days</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEARCH PAGE -->
+    <div class="page" id="page-search">
+      <div class="search-engine">
+        <div style="margin-bottom:12px;font-family:var(--font-head);font-size:15px;font-weight:700;">🔍 Result Search Engine</div>
+        <div class="search-big">
+          <input type="text" id="searchInput" placeholder="Enter Roll Number, Name or Admission No..." oninput="liveSearch(this.value)">
+          <select id="searchClass" class="form-input form-select" style="min-width:140px;">
+            <option>All Classes</option>
+            <option>Class 10</option>
+            <option>Class 11</option>
+            <option>Class 12</option>
+          </select>
+          <select id="searchSem" class="form-input form-select" style="min-width:140px;">
+            <option>All Semesters</option>
+            <option>Semester 1</option>
+            <option>Semester 2</option>
+            <option>Semester 3</option>
+          </select>
+          <button class="btn btn-primary" onclick="doSearch()">Search</button>
+        </div>
+        <div class="search-filters">
+          <div class="filter-chip active" onclick="filterToggle(this,'All')">All Results</div>
+          <div class="filter-chip" onclick="filterToggle(this,'Pass')">Pass Only</div>
+          <div class="filter-chip" onclick="filterToggle(this,'Fail')">Fail Only</div>
+          <div class="filter-chip" onclick="filterToggle(this,'A')">Grade A</div>
+          <div class="filter-chip" onclick="filterToggle(this,'B')">Grade B+</div>
+          <div class="filter-chip" onclick="filterToggle(this,'Toppers')">Toppers</div>
+        </div>
+      </div>
+      <div id="searchResults"></div>
+    </div>
+
+    <!-- MY RESULT -->
+    <div class="page" id="page-myresult">
+      <div class="result-card mb-20">
+        <div class="result-avatar" style="background:linear-gradient(135deg,#4f9cf9,#7c5cbf);">RS</div>
+        <div class="result-info">
+          <h3>Rahul Sharma</h3>
+          <div class="result-meta">Roll No: 2024001 · Class 12 · Semester 3 · Science Stream</div>
+          <div class="result-subjects">
+            <div class="subject-pill">Math <span class="score" style="color:var(--success)">82/100</span></div>
+            <div class="subject-pill">Physics <span class="score" style="color:var(--accent)">76/100</span></div>
+            <div class="subject-pill">Chemistry <span class="score" style="color:var(--danger)">38/100</span></div>
+            <div class="subject-pill">Biology <span class="score" style="color:var(--success)">91/100</span></div>
+            <div class="subject-pill">English <span class="score" style="color:var(--success)">84/100</span></div>
+            <div class="subject-pill">CS <span class="score" style="color:var(--accent)">79/100</span></div>
+          </div>
+        </div>
+        <div class="result-summary">
+          <div class="result-pct" style="color:var(--accent)">75.0%</div>
+          <div class="result-grade">450 / 600</div>
+          <div class="grade-badge grade-B">B+ Grade</div>
+          <div class="rank-badge">🏆 Rank #7 / 48</div>
+          <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px;">
+            <button class="btn btn-primary" onclick="printResult()" style="width:100%;">🖨️ Print</button>
+            <button class="btn btn-outline" onclick="downloadResult()" style="width:100%;">⬇️ Download PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mb-20">
+        <div class="card-title">Subject-wise Detailed Result</div>
+        <table class="result-table" id="detailTable">
+          <thead>
+            <tr>
+              <th>#</th><th>Subject</th><th>Max Marks</th><th>Obtained</th>
+              <th>Percentage</th><th>Grade</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="detailTableBody"></tbody>
+          <tfoot id="detailTableFoot"></tfoot>
+        </table>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Auto Calculation Summary</div>
+          <div id="autoCalc"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Radar – Subject Balance</div>
+          <div class="chart-wrap" style="height:240px;">
+            <canvas id="radarChart" role="img" aria-label="Radar chart showing performance across subjects">Spider chart subject performance</canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYSIS PAGE -->
+    <div class="page" id="page-analysis">
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab(this,'tab-overview')">Overview</button>
+        <button class="tab-btn" onclick="switchTab(this,'tab-subject')">Subject-wise</button>
+        <button class="tab-btn" onclick="switchTab(this,'tab-trend')">Trends</button>
+        <button class="tab-btn" onclick="switchTab(this,'tab-compare')">Comparison</button>
+      </div>
+
+      <div id="tab-overview" class="tab-content">
+        <div class="stat-row" style="grid-template-columns:repeat(4,1fr);">
+          <div class="stat-card"><div class="stat-label">Class Average</div><div class="stat-val" style="color:var(--accent)">67.3%</div></div>
+          <div class="stat-card"><div class="stat-label">Highest Score</div><div class="stat-val" style="color:var(--success)">93.5%</div></div>
+          <div class="stat-card"><div class="stat-label">Pass Rate</div><div class="stat-val" style="color:var(--gold)">87%</div></div>
+          <div class="stat-card"><div class="stat-label">Students</div><div class="stat-val" style="color:var(--muted)">48</div></div>
+        </div>
+        <div class="grid-2 mb-20">
+          <div class="card">
+            <div class="card-title">Grade Distribution</div>
+            <div class="chart-wrap" style="height:260px;">
+              <canvas id="gradeDist" role="img" aria-label="Bar chart of grade distribution A B C D F">Grade distribution bar chart</canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Pass vs Fail</div>
+            <div class="chart-wrap" style="height:260px;">
+              <canvas id="passFail" role="img" aria-label="Doughnut chart of pass fail ratio">Pass fail ratio doughnut chart</canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-subject" class="tab-content" style="display:none;">
+        <div class="card mb-20">
+          <div class="card-title">Subject-wise Class Average</div>
+          <div class="chart-wrap" style="height:300px;">
+            <canvas id="subjectAvgChart" role="img" aria-label="Horizontal bar chart of subject averages">Subject average horizontal bar chart</canvas>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div id="subjectCards"></div>
+        </div>
+      </div>
+
+      <div id="tab-trend" class="tab-content" style="display:none;">
+        <div class="card">
+          <div class="card-title">Multi-semester Trend Analysis</div>
+          <div class="chart-wrap" style="height:320px;">
+            <canvas id="trendChart" role="img" aria-label="Line chart semester trend">Semester trend line chart</canvas>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-compare" class="tab-content" style="display:none;">
+        <div class="card mb-20">
+          <div class="card-title">My Score vs Class Average vs Topper</div>
+          <div class="chart-wrap" style="height:300px;">
+            <canvas id="compareChart" role="img" aria-label="Comparison bar chart my score vs class average vs topper">Comparison chart</canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RANKINGS -->
+    <div class="page" id="page-rank">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🏆 Class Leaderboard – Semester 3</div>
+          <div id="leaderboardList"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Grade Distribution Pie</div>
+          <div class="chart-wrap" style="height:280px;">
+            <canvas id="rankPie" role="img" aria-label="Pie chart showing grade distribution in ranking">Rank grade distribution</canvas>
+          </div>
+          <div style="margin-top:16px;">
+            <div class="card-title">Your Rank Analysis</div>
+            <div class="fee-row"><div class="fee-label">Current Rank</div><div class="fee-amount" style="color:var(--gold)">🥇 #7 of 48</div></div>
+            <div class="fee-row"><div class="fee-label">Percentile</div><div class="fee-amount" style="color:var(--success)">Top 14.6%</div></div>
+            <div class="fee-row"><div class="fee-label">Marks needed for #1</div><div class="fee-amount" style="color:var(--warning)">+111 marks</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ASSIGNMENTS PAGE -->
+    <div class="page" id="page-assignments">
+      <div class="stat-row" style="grid-template-columns:repeat(4,1fr);">
+        <div class="stat-card" style="--accent-grad:linear-gradient(90deg,#4f9cf9,#7c5cbf)"><div class="stat-label">Total Assignments</div><div class="stat-val" style="color:var(--accent)">12</div></div>
+        <div class="stat-card" style="--accent-grad:linear-gradient(90deg,#22c55e,#2dd4bf)"><div class="stat-label">Submitted</div><div class="stat-val" style="color:var(--success)">8</div></div>
+        <div class="stat-card" style="--accent-grad:linear-gradient(90deg,#f59e0b,#f97316)"><div class="stat-label">Pending</div><div class="stat-val" style="color:var(--warning)">3</div></div>
+        <div class="stat-card" style="--accent-grad:linear-gradient(90deg,#ef4444,#ec4899)"><div class="stat-label">Overdue</div><div class="stat-val" style="color:var(--danger)">1</div></div>
+      </div>
+      <div class="grid-2 mb-20">
+        <div class="card">
+          <div class="sec-header"><div class="sec-title">📝 Assignment List</div>
+            <div style="display:flex;gap:8px;">
+              <div class="filter-chip active" onclick="filterAssign(this,'all')">All</div>
+              <div class="filter-chip" onclick="filterAssign(this,'pending')">Pending</div>
+              <div class="filter-chip" onclick="filterAssign(this,'done')">Done</div>
+            </div>
+          </div>
+          <div id="assignList"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Assignment Progress</div>
+          <div class="chart-wrap" style="height:180px;"><canvas id="assignChart"></canvas></div>
+          <div style="margin-top:16px;">
+            <div class="card-title">Submit New Assignment</div>
+            <div class="form-group" style="margin-bottom:10px;"><div class="form-label">Subject</div>
+              <select class="form-input form-select"><option>Mathematics</option><option>Physics</option><option>Chemistry</option><option>Biology</option><option>English</option><option>CS</option></select>
+            </div>
+            <div class="form-group" style="margin-bottom:10px;"><div class="form-label">Assignment Title</div>
+              <input class="form-input" type="text" placeholder="Enter assignment topic...">
+            </div>
+            <button class="btn btn-primary" style="width:100%" onclick="showToast('Assignment submitted! ✓','success')">📤 Submit Assignment</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIMETABLE PAGE -->
+    <div class="page" id="page-timetable">
+      <div class="card mb-20">
+        <div class="sec-header">
+          <div class="sec-title">🗓️ Weekly Timetable — Class 12 Science</div>
+          <button class="btn btn-outline" onclick="printResult()">🖨️ Print</button>
+        </div>
+        <div style="overflow-x:auto;"><table class="result-table"><thead><tr><th>Time</th><th>Monday</th><th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th><th>Saturday</th></tr></thead><tbody id="ttBody"></tbody></table></div>
+      </div>
+      <div class="grid-3">
+        <div class="card"><div class="card-title">📅 Today's Classes</div><div id="todayClasses"></div></div>
+        <div class="card"><div class="card-title">Hours per Subject / Week</div><div class="chart-wrap" style="height:180px;"><canvas id="ttChart"></canvas></div></div>
+        <div class="card"><div class="card-title">📋 Exam Schedule</div><div id="examSchedule"></div></div>
+      </div>
+    </div>
+
+    <!-- ACHIEVEMENTS PAGE -->
+    <div class="page" id="page-achievements">
+      <div class="stat-row" style="grid-template-columns:repeat(4,1fr);">
+        <div class="stat-card" style="--accent-grad:linear-gradient(90deg,#f59e0b,#f97316)"><div class="stat-label">Total Badges</div><div class="stat-val" style="color:var(--gold)">7</div></div>
+        <div class="stat-card" style="--accent-grad:linear-gradient(90deg,#22c55e,#2dd4bf)"><div class="stat-label">Certificates</div><div class="stat-val" style="color:var(--success)">3</div></div>
+        <div class="stat-card" style="--accent-grad:linear-gradient(90deg,#4f9cf9,#7c5cbf)"><div class="stat-label">Awards</div><div class="stat-val" style="color:var(--accent)">2</div></div>
+        <div class="stat-card" style="--accent-grad:linear-gradient(90deg,#ec4899,#7c5cbf)"><div class="stat-label">Points Earned</div><div class="stat-val" style="color:#ec4899">1,240</div></div>
+      </div>
+      <div class="grid-2 mb-20">
+        <div class="card"><div class="card-title">🏅 Badges & Awards</div><div id="badgeGrid"></div></div>
+        <div class="card"><div class="card-title">📜 Certificates</div><div id="certList"></div></div>
+      </div>
+      <div class="card"><div class="card-title">🌟 Achievement Timeline</div><div class="chart-wrap" style="height:220px;"><canvas id="achieveChart"></canvas></div></div>
+    </div>
+
+    <!-- NOTICE BOARD PAGE -->
+    <div class="page" id="page-noticeboard">
+      <div class="stat-row" style="grid-template-columns:repeat(3,1fr);">
+        <div class="stat-card" style="--accent-grad:linear-gradient(90deg,#4f9cf9,#7c5cbf)"><div class="stat-label">Total Notices</div><div class="stat-val" style="color:var(--accent)">8</div></div>
+        <div class="stat-card" style="--accent-grad:linear-gradient(90deg,#ef4444,#f97316)"><div class="stat-label">Urgent</div><div class="stat-val" style="color:var(--danger)">2</div></div>
+        <div class="stat-card" style="--accent-grad:linear-gradient(90deg,#22c55e,#2dd4bf)"><div class="stat-label">General</div><div class="stat-val" style="color:var(--success)">6</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="sec-header"><div class="sec-title">📢 All Notices</div>
+            <div style="display:flex;gap:6px;">
+              <div class="filter-chip active" onclick="filterNotice(this,'all')">All</div>
+              <div class="filter-chip" onclick="filterNotice(this,'urgent')">🔴 Urgent</div>
+              <div class="filter-chip" onclick="filterNotice(this,'exam')">📝 Exam</div>
+              <div class="filter-chip" onclick="filterNotice(this,'event')">🎉 Event</div>
+            </div>
+          </div>
+          <div id="noticeList"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📅 Upcoming Events</div><div id="eventList"></div>
+          <div style="margin-top:20px;"><div class="card-title">🔔 Notifications</div><div id="notifList"></div></div>
+        </div>
+      </div>
+    </div>
+
+        <!-- ADMIN DASHBOARD -->
+    <div class="page" id="page-admin">
+      <div class="stat-row">
+        <div class="stat-card"><div class="stat-label">Total Students</div><div class="stat-val">487</div></div>
+        <div class="stat-card"><div class="stat-label">Results Uploaded</div><div class="stat-val" style="color:var(--success)">412</div></div>
+        <div class="stat-card"><div class="stat-label">Pending Fee</div><div class="stat-val" style="color:var(--danger)">₹2.3L</div></div>
+        <div class="stat-card"><div class="stat-label">Overall Pass %</div><div class="stat-val" style="color:var(--accent)">84.2%</div></div>
+      </div>
+      <div class="admin-action-grid">
+        <div class="admin-action" onclick="showModal()">
+          <div class="admin-action-icon">➕</div>
+          <div class="admin-action-label">Add Student Result</div>
+          <div class="admin-action-sub">Enter or update marks</div>
+        </div>
+        <div class="admin-action" onclick="showPage('manage')">
+          <div class="admin-action-icon">👥</div>
+          <div class="admin-action-label">Manage Students</div>
+          <div class="admin-action-sub">View all records</div>
+        </div>
+        <div class="admin-action" onclick="showToast('CSV upload dialog','info')">
+          <div class="admin-action-icon">📤</div>
+          <div class="admin-action-label">Bulk Upload</div>
+          <div class="admin-action-sub">Import via CSV/Excel</div>
+        </div>
+        <div class="admin-action" onclick="showPage('analysis')">
+          <div class="admin-action-icon">📊</div>
+          <div class="admin-action-label">View Analytics</div>
+          <div class="admin-action-sub">Charts & insights</div>
+        </div>
+        <div class="admin-action" onclick="showPage('rank')">
+          <div class="admin-action-icon">🏆</div>
+          <div class="admin-action-label">Generate Ranks</div>
+          <div class="admin-action-sub">Auto rank calculation</div>
+        </div>
+        <div class="admin-action" onclick="printResult()">
+          <div class="admin-action-icon">🖨️</div>
+          <div class="admin-action-label">Print Reports</div>
+          <div class="admin-action-sub">PDF / Print all</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="sec-header">
+          <div class="sec-title">Recent Activity Log</div>
+          <button class="btn btn-outline" onclick="showToast('Log exported','success')">Export Log</button>
+        </div>
+        <table class="result-table">
+          <thead><tr><th>Time</th><th>Action</th><th>User</th><th>Details</th></tr></thead>
+          <tbody>
+            <tr><td>09:42 AM</td><td>Result Updated</td><td>Admin</td><td>Roll 2024023 – Physics marks corrected</td></tr>
+            <tr><td>09:15 AM</td><td>New Student Added</td><td>Admin</td><td>Priya Singh – Class 11 enrolled</td></tr>
+            <tr><td>08:50 AM</td><td>Fee Received</td><td>Cashier</td><td>₹15,000 – Roll 2024007</td></tr>
+            <tr><td>Yesterday</td><td>Bulk Upload</td><td>Admin</td><td>48 results uploaded – Semester 3</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- MANAGE STUDENTS -->
+    <div class="page" id="page-manage">
+      <div class="card mb-20">
+        <div class="sec-header">
+          <div class="sec-title">Student Records</div>
+          <button class="btn btn-primary" onclick="showModal()">+ Add Student</button>
+        </div>
+        <div class="search-big" style="margin-bottom:16px;">
+          <input type="text" class="form-input" placeholder="Search students..." style="flex:1;">
+          <select class="form-input form-select" style="width:160px;"><option>All Classes</option><option>Class 10</option><option>Class 11</option><option>Class 12</option></select>
+          <button class="btn btn-outline" onclick="showToast('Exported!','success')">Export CSV</button>
+        </div>
+        <table class="result-table" id="studentTable"></table>
+      </div>
+    </div>
+
+    <!-- UPLOAD PAGE -->
+    <div class="page" id="page-upload">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Upload Results</div>
+          <div class="form-row">
+            <div class="form-group"><div class="form-label">Academic Year</div><select class="form-input form-select"><option>2024–25</option><option>2023–24</option></select></div>
+            <div class="form-group"><div class="form-label">Semester</div><select class="form-input form-select"><option>Semester 3</option><option>Semester 2</option><option>Semester 1</option></select></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><div class="form-label">Class</div><select class="form-input form-select"><option>Class 12</option><option>Class 11</option><option>Class 10</option></select></div>
+            <div class="form-group"><div class="form-label">Stream</div><select class="form-input form-select"><option>Science</option><option>Commerce</option><option>Arts</option></select></div>
+          </div>
+          <div style="border:2px dashed var(--border);border-radius:var(--radius);padding:32px;text-align:center;margin:16px 0;cursor:pointer;" onclick="showToast('File picker opened','info')">
+            <div style="font-size:36px;">📁</div>
+            <div style="margin-top:8px;font-size:14px;font-weight:500;">Drop CSV / Excel file here</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">or click to browse</div>
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="showToast('Results uploaded successfully!','success')">Upload & Process</button>
+        </div>
+        <div class="card">
+          <div class="card-title">Manual Entry</div>
+          <div class="form-row">
+            <div class="form-group"><div class="form-label">Roll Number</div><input class="form-input" type="text" placeholder="e.g. 2024001"></div>
+            <div class="form-group"><div class="form-label">Student Name</div><input class="form-input" type="text" placeholder="Full Name"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><div class="form-label">Mathematics</div><input class="form-input" type="number" placeholder="0–100" id="m_math"></div>
+            <div class="form-group"><div class="form-label">Physics</div><input class="form-input" type="number" placeholder="0–100" id="m_phy"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><div class="form-label">Chemistry</div><input class="form-input" type="number" placeholder="0–100" id="m_chem"></div>
+            <div class="form-group"><div class="form-label">Biology</div><input class="form-input" type="number" placeholder="0–100" id="m_bio"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><div class="form-label">English</div><input class="form-input" type="number" placeholder="0–100" id="m_eng"></div>
+            <div class="form-group"><div class="form-label">Computer Science</div><input class="form-input" type="number" placeholder="0–100" id="m_cs"></div>
+          </div>
+          <button class="btn btn-primary" style="margin-top:8px;" onclick="autoCalculate()">⚡ Auto Calculate & Save</button>
+          <div id="calcResult" style="margin-top:12px;"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end main -->
+</div><!-- end app -->
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal-box">
+    <div class="modal-title">Add Student Result <span class="modal-close" onclick="closeModal()">✕</span></div>
+    <div class="form-row">
+      <div class="form-group"><div class="form-label">Roll Number</div><input class="form-input" type="text" placeholder="2024001"></div>
+      <div class="form-group"><div class="form-label">Student Name</div><input class="form-input" type="text" placeholder="Full Name"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><div class="form-label">Class</div><select class="form-input form-select"><option>Class 12</option><option>Class 11</option><option>Class 10</option></select></div>
+      <div class="form-group"><div class="form-label">Semester</div><select class="form-input form-select"><option>Semester 3</option><option>Semester 2</option><option>Semester 1</option></select></div>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal();showToast('Student added successfully!','success')">Save Student</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toastArea"></div>
+
+<script>
+const students = [
+  { roll:'2024001', name:'Rahul Sharma', cls:'Class 12', sem:'Sem 3', marks:[82,76,38,91,84,79], avatar:'RS', color:'#4f9cf9' },
+  { roll:'2024002', name:'Priya Singh', cls:'Class 12', sem:'Sem 3', marks:[95,88,92,97,90,94], avatar:'PS', color:'#22c55e' },
+  { roll:'2024003', name:'Amit Kumar', cls:'Class 12', sem:'Sem 3', marks:[62,58,70,65,72,68], avatar:'AK', color:'#f59e0b' },
+  { roll:'2024004', name:'Sneha Patel', cls:'Class 11', sem:'Sem 3', marks:[78,82,80,76,88,84], avatar:'SP', color:'#7c5cbf' },
+  { roll:'2024005', name:'Rohan Verma', cls:'Class 10', sem:'Sem 3', marks:[45,50,42,55,60,48], avatar:'RV', color:'#ef4444' },
+  { roll:'2024006', name:'Aisha Khan', cls:'Class 12', sem:'Sem 3', marks:[88,92,85,94,91,89], avatar:'AK', color:'#2dd4bf' },
+  { roll:'2024007', name:'Dev Mehta', cls:'Class 11', sem:'Sem 3', marks:[70,65,72,68,74,66], avatar:'DM', color:'#f97316' },
+  { roll:'2024008', name:'Pooja Rao', cls:'Class 12', sem:'Sem 3', marks:[55,48,60,52,65,58], avatar:'PR', color:'#ec4899' },
+];
+const subjects = ['Math','Physics','Chemistry','Biology','English','CS'];
+
+function pct(marks){ return ((marks.reduce((a,b)=>a+b,0)/600)*100).toFixed(1); }
+function grade(p){ if(p>=90)return'A+'; if(p>=80)return'A'; if(p>=70)return'B+'; if(p>=60)return'B'; if(p>=50)return'C'; return'F'; }
+function gradeClass(g){ if(g.startsWith('A'))return'grade-A'; if(g.startsWith('B'))return'grade-B'; if(g==='C')return'grade-C'; return'grade-F'; }
+function rank(arr,roll){ const sorted=[...arr].sort((a,b)=>pct(b.marks)-pct(a.marks)); return sorted.findIndex(s=>s.roll===roll)+1; }
+function subGrade(m){ if(m>=90)return'A+'; if(m>=80)return'A'; if(m>=70)return'B+'; if(m>=60)return'B'; if(m>=50)return'C'; return'F'; }
+
+// PAGE ROUTING
+const pages = {};
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const pg = document.getElementById('page-'+id);
+  if(pg) pg.classList.add('active');
+  const titles = {
+    dashboard:'Dashboard',search:'Result Search Engine',myresult:'My Result',
+    analysis:'Analysis & Charts',rank:'Rankings & Leaderboard',assignments:'Assignments & Homework',timetable:'Class Timetable',achievements:'Achievements & Certificates',noticeboard:'Notice Board',
+    admin:'Admin Dashboard',manage:'Manage Students',upload:'Upload Results'
+  };
+  document.getElementById('pageTitle').textContent = titles[id]||id;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(id==='admin' || id==='manage' || id==='upload') initAdminContent(id);
+  if(id==='myresult') initMyResult();
+  if(id==='rank') initRank();
+  if(id==='search') initSearch();
+  if(id==='analysis') initAnalysis();
+  if(id==='assignments') initAssignments();
+  if(id==='timetable') initTimetable();
+  if(id==='achievements') initAchievements();
+  if(id==='noticeboard') initNoticeboard();
+}
+
+// ROLE SWITCH
+function setRole(role){
+  document.querySelectorAll('.switch-btn').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+  if(role==='admin'){
+    document.getElementById('studentNav').style.display='none';
+    document.getElementById('adminNav').style.display='block';
+    document.getElementById('roleName').textContent='Admin User';
+    document.getElementById('roleAvatar').textContent='AD';
+    document.getElementById('roleBadgeLabel').textContent='Administrator';
+    showPage('admin');
+  } else {
+    document.getElementById('studentNav').style.display='block';
+    document.getElementById('adminNav').style.display='none';
+    document.getElementById('roleName').textContent='Rahul Sharma';
+    document.getElementById('roleAvatar').textContent='RS';
+    document.getElementById('roleBadgeLabel').textContent='Student';
+    showPage('dashboard');
+  }
+}
+
+// CHARTS INIT
+let chartsInitialized = {};
+function initCharts(){
+  if(chartsInitialized.main) return;
+  chartsInitialized.main = true;
+  const me = students[0];
+
+  // Subject Bar
+  new Chart(document.getElementById('subjectChart'),{
+    type:'bar',
+    data:{
+      labels:subjects,
+      datasets:[{label:'My Marks',data:me.marks,backgroundColor:['#4f9cf9','#7c5cbf','#ef4444','#22c55e','#2dd4bf','#f59e0b'],borderRadius:6,borderSkipped:false}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100,grid:{color:'rgba(99,179,237,0.07)'},ticks:{color:'#7a8fa8'}},x:{grid:{display:false},ticks:{color:'#7a8fa8'}}}}
+  });
+
+  // Sem Line
+  new Chart(document.getElementById('semChart'),{
+    type:'line',
+    data:{
+      labels:['Sem 1','Sem 2','Sem 3'],
+      datasets:[{label:'Percentage',data:[68.3,72.1,75.0],borderColor:'#4f9cf9',backgroundColor:'rgba(79,156,249,0.08)',fill:true,tension:0.4,pointBackgroundColor:'#4f9cf9',pointRadius:5}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:50,max:100,grid:{color:'rgba(99,179,237,0.07)'},ticks:{color:'#7a8fa8'}},x:{grid:{display:false},ticks:{color:'#7a8fa8'}}}}
+  });
+
+  // Attendance
+  new Chart(document.getElementById('attendChart'),{
+    type:'doughnut',
+    data:{labels:['Present','Absent'],datasets:[{data:[142,18],backgroundColor:['#22c55e','#ef4444'],borderWidth:0,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'72%',plugins:{legend:{display:false}}}
+  });
+}
+
+function initMyResult(){
+  const me = students[0]; const total = me.marks.reduce((a,b)=>a+b,0);
+  const tbody = document.getElementById('detailTableBody');
+  const tfoot = document.getElementById('detailTableFoot');
+  tbody.innerHTML = me.marks.map((m,i)=>{
+    const p=(m/100*100).toFixed(0); const g=subGrade(m); const pass=m>=33;
+    const clr=m>=70?'var(--success)':m>=50?'var(--accent)':m>=33?'var(--warning)':'var(--danger)';
+    return `<tr>
+      <td>${i+1}</td><td><b>${subjects[i]}</b></td><td>100</td>
+      <td><b style="color:${clr}">${m}</b><div class="prog-bar"><div class="prog-fill" style="width:${m}%;background:${clr}"></div></div></td>
+      <td>${p}%</td>
+      <td><span class="grade-badge ${gradeClass(g)}">${g}</span></td>
+      <td class="${pass?'status-pass':'status-fail'}">${pass?'✓ PASS':'✗ FAIL'}</td>
+    </tr>`;
+  }).join('');
+  tfoot.innerHTML=`<tr style="border-top:2px solid var(--border)">
+    <td colspan="2"><b>Total</b></td><td><b>600</b></td>
+    <td><b style="color:var(--accent)">${total}</b></td>
+    <td><b style="color:var(--accent)">${(total/600*100).toFixed(1)}%</b></td>
+    <td><span class="grade-badge grade-B">${grade(total/6)}</span></td>
+    <td class="status-pass">✓ PASS</td>
+  </tr>`;
+
+  const autoCalcDiv = document.getElementById('autoCalc');
+  autoCalcDiv.innerHTML=`
+    <div class="fee-row"><div class="fee-label">Total Subjects</div><div class="fee-amount">6</div></div>
+    <div class="fee-row"><div class="fee-label">Maximum Marks</div><div class="fee-amount">600</div></div>
+    <div class="fee-row"><div class="fee-label">Marks Obtained</div><div class="fee-amount" style="color:var(--accent)">${total}</div></div>
+    <div class="fee-row"><div class="fee-label">Percentage</div><div class="fee-amount" style="color:var(--accent)">${(total/6).toFixed(1)}%</div></div>
+    <div class="fee-row"><div class="fee-label">Grade</div><div class="fee-amount"><span class="grade-badge grade-B">${grade(total/6)}</span></div></div>
+    <div class="fee-row"><div class="fee-label">Class Rank</div><div class="fee-amount" style="color:var(--gold)">🏆 #${rank(students,me.roll)} of ${students.length}</div></div>
+    <div class="fee-row"><div class="fee-label">Highest Subject</div><div class="fee-amount" style="color:var(--success)">Biology – 91</div></div>
+    <div class="fee-row"><div class="fee-label">Lowest Subject</div><div class="fee-amount" style="color:var(--danger)">Chemistry – 38</div></div>
+  `;
+
+  if(!chartsInitialized.radar){
+    chartsInitialized.radar=true;
+    setTimeout(()=>{
+      new Chart(document.getElementById('radarChart'),{
+        type:'radar',
+        data:{labels:subjects,datasets:[
+          {label:'My Score',data:me.marks,backgroundColor:'rgba(79,156,249,0.2)',borderColor:'#4f9cf9',pointBackgroundColor:'#4f9cf9',pointRadius:4},
+          {label:'Class Avg',data:[68,65,62,70,72,66],backgroundColor:'rgba(124,92,191,0.1)',borderColor:'#7c5cbf',pointBackgroundColor:'#7c5cbf',pointRadius:4}
+        ]},
+        options:{responsive:true,maintainAspectRatio:false,scales:{r:{min:0,max:100,grid:{color:'rgba(99,179,237,0.1)'},ticks:{color:'#7a8fa8',stepSize:25},pointLabels:{color:'#7a8fa8',font:{size:11}}}},plugins:{legend:{labels:{color:'#7a8fa8',boxWidth:10}}}}
+      });
+    },100);
+  }
+}
+
+function initAnalysis(){
+  if(!chartsInitialized.analysis){
+    chartsInitialized.analysis=true;
+    setTimeout(()=>{
+      new Chart(document.getElementById('gradeDist'),{
+        type:'bar',
+        data:{labels:['A+ (90+)','A (80+)','B+ (70+)','B (60+)','C (50+)','F (<50)'],datasets:[{label:'Students',data:[4,8,14,10,7,5],backgroundColor:['#22c55e','#4f9cf9','#7c5cbf','#f59e0b','#f97316','#ef4444'],borderRadius:6,borderSkipped:false}]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{grid:{color:'rgba(99,179,237,0.07)'},ticks:{color:'#7a8fa8'}},x:{grid:{display:false},ticks:{color:'#7a8fa8'}}}}
+      });
+      new Chart(document.getElementById('passFail'),{
+        type:'doughnut',
+        data:{labels:['Pass (87%)','Fail (13%)'],datasets:[{data:[42,6],backgroundColor:['#22c55e','#ef4444'],borderWidth:0,hoverOffset:4}]},
+        options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{labels:{color:'#7a8fa8',boxWidth:10}}}}
+      });
+      new Chart(document.getElementById('subjectAvgChart'),{
+        type:'bar',
+        data:{labels:subjects,datasets:[{label:'Class Avg',data:[68,65,62,70,72,66],backgroundColor:'#4f9cf9',borderRadius:6,borderSkipped:false},{label:'My Score',data:[82,76,38,91,84,79],backgroundColor:'#22c55e',borderRadius:6,borderSkipped:false}]},
+        options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{labels:{color:'#7a8fa8',boxWidth:10}}},scales:{x:{min:0,max:100,grid:{color:'rgba(99,179,237,0.07)'},ticks:{color:'#7a8fa8'}},y:{grid:{display:false},ticks:{color:'#7a8fa8'}}}}
+      });
+      new Chart(document.getElementById('trendChart'),{
+        type:'line',
+        data:{labels:['Sem 1','Sem 2','Sem 3'],datasets:[
+          {label:'My %',data:[68.3,72.1,75.0],borderColor:'#4f9cf9',backgroundColor:'rgba(79,156,249,0.08)',fill:true,tension:0.4,pointRadius:5},
+          {label:'Class Avg',data:[64.2,66.5,67.3],borderColor:'#7c5cbf',backgroundColor:'rgba(124,92,191,0.05)',fill:true,tension:0.4,pointRadius:5},
+          {label:'Topper',data:[88.5,90.2,93.5],borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,0.05)',fill:true,tension:0.4,pointRadius:5}
+        ]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#7a8fa8',boxWidth:10}}},scales:{y:{min:40,max:100,grid:{color:'rgba(99,179,237,0.07)'},ticks:{color:'#7a8fa8'}},x:{grid:{display:false},ticks:{color:'#7a8fa8'}}}}
+      });
+      new Chart(document.getElementById('compareChart'),{
+        type:'bar',
+        data:{labels:subjects,datasets:[
+          {label:'Me',data:[82,76,38,91,84,79],backgroundColor:'#4f9cf9',borderRadius:4,borderSkipped:false},
+          {label:'Class Avg',data:[68,65,62,70,72,66],backgroundColor:'#7c5cbf',borderRadius:4,borderSkipped:false},
+          {label:'Topper',data:[95,92,90,97,94,96],backgroundColor:'#22c55e',borderRadius:4,borderSkipped:false}
+        ]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#7a8fa8',boxWidth:10}}},scales:{y:{min:0,max:100,grid:{color:'rgba(99,179,237,0.07)'},ticks:{color:'#7a8fa8'}},x:{grid:{display:false},ticks:{color:'#7a8fa8'}}}}
+      });
+    },100);
+  }
+  // Subject cards
+  const sc = document.getElementById('subjectCards');
+  if(sc){
+    sc.style.gridColumn='1/-1';
+    sc.innerHTML = subjects.map((s,i)=>{
+      const avg=Math.round([68,65,62,70,72,66][i]); const me=students[0].marks[i];
+      const clr=me>=70?'var(--success)':me>=50?'var(--accent)':me>=33?'var(--warning)':'var(--danger)';
+      return `<div class="card" style="margin-bottom:12px;display:flex;align-items:center;gap:16px;">
+        <div style="font-size:24px;">${['📐','🔬','⚗️','🧬','📝','💻'][i]}</div>
+        <div style="flex:1;">
+          <div style="font-weight:600;margin-bottom:4px;">${s}</div>
+          <div style="font-size:12px;color:var(--muted);">Class avg: ${avg} · My score: <span style="color:${clr};font-weight:700;">${me}</span></div>
+          <div class="prog-bar" style="width:100%;margin-top:6px;margin-left:0;display:block;">
+            <div class="prog-fill" style="width:${me}%;background:${clr}"></div>
+          </div>
+        </div>
+        <span class="grade-badge ${gradeClass(subGrade(me))}">${subGrade(me)}</span>
+      </div>`;
+    }).join('');
+  }
+}
+
+function initRank(){
+  const sorted=[...students].sort((a,b)=>pct(b.marks)-pct(a.marks));
+  const ll=document.getElementById('leaderboardList');
+  if(ll){
+    ll.innerHTML=sorted.map((s,i)=>{
+      const p=parseFloat(pct(s.marks)); const g=grade(p);
+      const rclass=i===0?'r1':i===1?'r2':i===2?'r3':'';
+      const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+      return `<div class="rank-item">
+        <div class="rank-num ${rclass}">${medal||'#'+(i+1)}</div>
+        <div class="rank-av" style="background:${s.color}22;color:${s.color}">${s.avatar}</div>
+        <div class="rank-info">
+          <div class="rank-name">${s.name}${s.roll==='2024001'?' <span style="color:var(--accent);font-size:11px;">(You)</span>':''}</div>
+          <div class="rank-class">${s.cls} · ${s.sem}</div>
+        </div>
+        <div>
+          <div class="rank-score">${p}%</div>
+          <div style="text-align:right;margin-top:4px;"><span class="grade-badge ${gradeClass(g)}">${g}</span></div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  if(!chartsInitialized.rankPie){
+    chartsInitialized.rankPie=true;
+    setTimeout(()=>{
+      new Chart(document.getElementById('rankPie'),{
+        type:'pie',
+        data:{labels:['A+ (≥90)','A (80+)','B+ (70+)','B (60+)','C (50+)','F (<50)'],datasets:[{data:[1,2,2,1,1,1],backgroundColor:['#22c55e','#4f9cf9','#7c5cbf','#f59e0b','#f97316','#ef4444'],borderWidth:0}]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#7a8fa8',boxWidth:10,font:{size:11}}}}}
+      });
+    },100);
+  }
+}
+
+function initSearch(){
+  renderSearchResults(students,'');
+}
+
+// ===== ASSIGNMENTS =====
+const assignments = [
+  {id:1,sub:'Mathematics',title:'Quadratic Equations – 10 sums',due:'10 Jun 2025',status:'done',marks:'18/20'},
+  {id:2,sub:'Physics',title:'Laws of Motion – Numericals',due:'12 Jun 2025',status:'done',marks:'16/20'},
+  {id:3,sub:'Chemistry',title:'Organic Reactions Chart',due:'14 Jun 2025',status:'pending',marks:'-'},
+  {id:4,sub:'Biology',title:'Cell Division Diagrams',due:'15 Jun 2025',status:'pending',marks:'-'},
+  {id:5,sub:'English',title:'Essay – My Role Model',due:'08 Jun 2025',status:'overdue',marks:'-'},
+  {id:6,sub:'CS',title:'Python Program – Bubble Sort',due:'16 Jun 2025',status:'pending',marks:'-'},
+  {id:7,sub:'Mathematics',title:'Trigonometry Revision',due:'01 Jun 2025',status:'done',marks:'19/20'},
+  {id:8,sub:'Physics',title:'Optics – Ray Diagrams',due:'03 Jun 2025',status:'done',marks:'17/20'},
+];
+function renderAssignments(filter){
+  const div=document.getElementById('assignList'); if(!div)return;
+  let list=assignments;
+  if(filter==='pending') list=assignments.filter(a=>a.status==='pending'||a.status==='overdue');
+  if(filter==='done') list=assignments.filter(a=>a.status==='done');
+  div.innerHTML=list.map(a=>{
+    const sc=a.status==='done'?'var(--success)':a.status==='overdue'?'var(--danger)':'var(--warning)';
+    const sl=a.status==='done'?'✓ Done':a.status==='overdue'?'⚠ Overdue':'⏳ Pending';
+    return `<div class="fee-row" style="align-items:flex-start;">
+      <div><div style="font-size:13px;font-weight:500;">${a.title}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px;">${a.sub} · Due: ${a.due}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0;">
+        <div class="fee-status" style="background:${sc}18;color:${sc};display:inline-block;">${sl}</div>
+        ${a.marks!=='-'?`<div style="font-size:11px;color:var(--muted);margin-top:4px;">Marks: <b style='color:var(--success)'>${a.marks}</b></div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+function filterAssign(el,f){document.querySelectorAll('#page-assignments .filter-chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');renderAssignments(f);}
+
+function initAssignments(){
+  renderAssignments('all');
+  if(!chartsInitialized.assign){
+    chartsInitialized.assign=true;
+    setTimeout(()=>{
+      new Chart(document.getElementById('assignChart'),{
+        type:'doughnut',
+        data:{labels:['Submitted (8)','Pending (3)','Overdue (1)'],datasets:[{data:[8,3,1],backgroundColor:['#22c55e','#f59e0b','#ef4444'],borderWidth:0,hoverOffset:4}]},
+        options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{labels:{color:'#7a8fa8',boxWidth:10,font:{size:11}}}}}
+      });
+    },100);
+  }
+}
+
+// ===== TIMETABLE =====
+const ttData = [
+  {time:'8:00–9:00', slots:['Mathematics','Physics','Mathematics','Chemistry','Biology','Mathematics']},
+  {time:'9:00–10:00',slots:['Physics','Chemistry','English','Physics','CS','Physics']},
+  {time:'10:00–11:00',slots:['🍵 Break','🍵 Break','🍵 Break','🍵 Break','🍵 Break','🍵 Break']},
+  {time:'11:00–12:00',slots:['Chemistry','Biology','Physics','English','Mathematics','Biology']},
+  {time:'12:00–1:00', slots:['Biology','English','CS','CS','Chemistry','CS']},
+  {time:'1:00–2:00',  slots:['🍽 Lunch','🍽 Lunch','🍽 Lunch','🍽 Lunch','🍽 Lunch','🍽 Lunch']},
+  {time:'2:00–3:00',  slots:['English','CS','Biology','Mathematics','English','English']},
+  {time:'3:00–4:00',  slots:['CS','Mathematics','Chemistry','Biology','Physics','—']},
+];
+const subColors={'Mathematics':'#4f9cf9','Physics':'#7c5cbf','Chemistry':'#2dd4bf','Biology':'#22c55e','English':'#f59e0b','CS':'#ec4899','🍵 Break':'#374151','🍽 Lunch':'#374151','—':'#1a2235'};
+function initTimetable(){
+  const tb=document.getElementById('ttBody'); if(!tb)return;
+  tb.innerHTML=ttData.map(r=>`<tr><td><b style="font-size:12px;">${r.time}</b></td>${r.slots.map(s=>`<td style="background:${subColors[s]||'var(--bg3)'}18;color:${subColors[s]||'var(--muted)'};font-size:12px;font-weight:500;text-align:center;">${s}</td>`).join('')}</tr>`).join('');
+  // Today's classes (Monday)
+  const tc=document.getElementById('todayClasses'); if(tc){
+    tc.innerHTML=ttData.filter(r=>!r.slots[0].includes('Break')&&!r.slots[0].includes('Lunch')&&r.slots[0]!=='—').map(r=>`
+      <div class="fee-row"><div style="font-size:12px;color:var(--muted);">${r.time}</div>
+        <div style="font-size:13px;font-weight:500;color:${subColors[r.slots[0]]}">${r.slots[0]}</div></div>`).join('');
+  }
+  // Exam schedule
+  const es=document.getElementById('examSchedule'); if(es){
+    const exams=[
+      {sub:'Mathematics',date:'20 Jun 2025',time:'10:00 AM'},
+      {sub:'Physics',date:'22 Jun 2025',time:'10:00 AM'},
+      {sub:'Chemistry',date:'24 Jun 2025',time:'10:00 AM'},
+      {sub:'Biology',date:'26 Jun 2025',time:'10:00 AM'},
+    ];
+    es.innerHTML=exams.map(e=>`<div class="fee-row"><div><div style="font-size:13px;font-weight:500;color:${subColors[e.sub]}">${e.sub}</div><div style="font-size:11px;color:var(--muted)">${e.time}</div></div><div style="font-size:12px;color:var(--warning);font-weight:500;">${e.date}</div></div>`).join('');
+  }
+  if(!chartsInitialized.tt){
+    chartsInitialized.tt=true;
+    setTimeout(()=>{
+      new Chart(document.getElementById('ttChart'),{
+        type:'bar',
+        data:{labels:['Math','Physics','Chem','Bio','Eng','CS'],datasets:[{label:'hrs/week',data:[7,6,6,5,5,5],backgroundColor:['#4f9cf9','#7c5cbf','#2dd4bf','#22c55e','#f59e0b','#ec4899'],borderRadius:6,borderSkipped:false}]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{grid:{color:'rgba(99,179,237,0.07)'},ticks:{color:'#7a8fa8'}},x:{grid:{display:false},ticks:{color:'#7a8fa8'}}}}
+      });
+    },100);
+  }
+}
+
+// ===== ACHIEVEMENTS =====
+const badges=[
+  {icon:'🥇',title:'Topper – Biology',desc:'Scored 91/100 in Semester 3',date:'May 2025',color:'#f59e0b'},
+  {icon:'🔥',title:'Consistent Scorer',desc:'3 semesters above 70%',date:'Apr 2025',color:'#f97316'},
+  {icon:'📚',title:'Bookworm',desc:'Submitted all 12 assignments',date:'Apr 2025',color:'#4f9cf9'},
+  {icon:'⬆️',title:'Most Improved',desc:'Rose from Rank #14 to #7',date:'Mar 2025',color:'#22c55e'},
+  {icon:'🎯',title:'Perfectionist',desc:'Math assignment 19/20',date:'Mar 2025',color:'#7c5cbf'},
+  {icon:'🏃',title:'Fast Finisher',desc:'All tasks before deadline',date:'Feb 2025',color:'#2dd4bf'},
+  {icon:'⭐',title:'Star Student',desc:'Nominated by class teacher',date:'Jan 2025',color:'#ec4899'},
+];
+const certs=[
+  {title:'Science Olympiad – Participation',org:'National Science Foundation',date:'Feb 2025',type:'Participation'},
+  {title:'Mathematics Quiz – 2nd Place',org:'District Education Board',date:'Dec 2024',type:'Award'},
+  {title:'Computer Programming – Excellence',org:'School Annual Day',date:'Nov 2024',type:'Excellence'},
+];
+function initAchievements(){
+  const bg=document.getElementById('badgeGrid'); if(bg){
+    bg.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">`+badges.map(b=>`
+      <div style="background:${b.color}12;border:1px solid ${b.color}30;border-radius:10px;padding:12px;display:flex;gap:10px;align-items:flex-start;">
+        <div style="font-size:26px;">${b.icon}</div>
+        <div><div style="font-size:13px;font-weight:600;color:${b.color}">${b.title}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">${b.desc}</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:3px;">🗓 ${b.date}</div></div>
+      </div>`).join('')+`</div>`;
+  }
+  const cl=document.getElementById('certList'); if(cl){
+    cl.innerHTML=certs.map(c=>`
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div><div style="font-size:13px;font-weight:600;">📜 ${c.title}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px;">${c.org} · ${c.date}</div></div>
+          <span class="grade-badge grade-B" style="font-size:10px;flex-shrink:0;">${c.type}</span>
+        </div>
+        <button class="btn btn-outline" style="margin-top:10px;font-size:11px;padding:5px 12px;" onclick="showToast('Downloading certificate...','success')">⬇️ Download</button>
+      </div>`).join('');
+  }
+  if(!chartsInitialized.achieve){
+    chartsInitialized.achieve=true;
+    setTimeout(()=>{
+      new Chart(document.getElementById('achieveChart'),{
+        type:'line',
+        data:{labels:['Jan','Feb','Mar','Apr','May','Jun'],datasets:[
+          {label:'Points Earned',data:[80,200,320,500,850,1240],borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,0.08)',fill:true,tension:0.4,pointBackgroundColor:'#f59e0b',pointRadius:5},
+        ]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#7a8fa8',boxWidth:10}}},scales:{y:{grid:{color:'rgba(99,179,237,0.07)'},ticks:{color:'#7a8fa8'}},x:{grid:{display:false},ticks:{color:'#7a8fa8'}}}}
+      });
+    },100);
+  }
+}
+
+// ===== NOTICE BOARD =====
+const notices=[
+  {id:1,title:'Half-Yearly Exam Schedule Released',body:'Exams start from 20th June 2025. Time table available in office.',date:'07 Jun 2025',type:'exam',tag:'📝 Exam',urgent:true},
+  {id:2,title:'School Annual Sports Day – 15 June',body:'All students must participate. Registration closes on 12 June.',date:'06 Jun 2025',type:'event',tag:'🎉 Event',urgent:false},
+  {id:3,title:'Library Books – Last Date for Return',body:'All borrowed books must be returned by 18 June 2025.',date:'05 Jun 2025',type:'general',tag:'📚 General',urgent:true},
+  {id:4,title:'Parent-Teacher Meeting – 22 June',body:'PTM for Class 10, 11 and 12 from 10 AM to 1 PM.',date:'04 Jun 2025',type:'event',tag:'🎉 Event',urgent:false},
+  {id:5,title:'Science Exhibition Registrations Open',body:'Submit your project ideas to the Science department by 25 June.',date:'03 Jun 2025',type:'event',tag:'🎉 Event',urgent:false},
+  {id:6,title:'Holiday – Eid Celebration',body:'School will remain closed on 17 June 2025.',date:'02 Jun 2025',type:'general',tag:'📚 General',urgent:false},
+];
+const events=[
+  {name:'Half-Yearly Exams Begin',date:'20 Jun',color:'var(--danger)'},
+  {name:'Sports Day',date:'15 Jun',color:'var(--success)'},
+  {name:'Parent-Teacher Meeting',date:'22 Jun',color:'var(--accent)'},
+  {name:'Science Exhibition',date:'28 Jun',color:'var(--gold)'},
+];
+function renderNotices(filter){
+  const div=document.getElementById('noticeList'); if(!div)return;
+  let list=notices;
+  if(filter==='urgent') list=notices.filter(n=>n.urgent);
+  if(filter==='exam') list=notices.filter(n=>n.type==='exam');
+  if(filter==='event') list=notices.filter(n=>n.type==='event');
+  div.innerHTML=list.map(n=>`
+    <div style="background:var(--bg3);border:1px solid ${n.urgent?'var(--danger)30':'var(--border)'};border-radius:10px;padding:14px;margin-bottom:10px;cursor:pointer;" onclick="showToast('Notice opened','info')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+        <div style="font-size:13px;font-weight:600;">${n.urgent?'🔴 ':''}${n.title}</div>
+        <span style="font-size:10px;background:var(--bg2);border:1px solid var(--border);padding:2px 8px;border-radius:20px;flex-shrink:0;margin-left:8px;">${n.tag}</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.5;">${n.body}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px;">📅 ${n.date}</div>
+    </div>`).join('');
+}
+function filterNotice(el,f){document.querySelectorAll('#page-noticeboard .filter-chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');renderNotices(f);}
+function initNoticeboard(){
+  renderNotices('all');
+  const el=document.getElementById('eventList'); if(el){
+    el.innerHTML=events.map(e=>`<div class="fee-row"><div style="font-size:13px;font-weight:500;">${e.name}</div><div style="font-size:12px;font-weight:600;color:${e.color}">${e.date}</div></div>`).join('');
+  }
+  const nl=document.getElementById('notifList'); if(nl){
+    nl.innerHTML=`
+      <div style="display:flex;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--border);font-size:12px;"><span style="color:var(--danger)">🔴</span><div>Exam timetable is out. <b>Check now!</b></div></div>
+      <div style="display:flex;gap:10px;padding:8px 0;font-size:12px;"><span style="color:var(--warning)">🟡</span><div>English assignment is overdue.</div></div>`;
+  }
+}
+
+function initAdminContent(id){
+  if(id==='manage'){
+    const t=document.getElementById('studentTable');
+    if(t){
+      t.innerHTML=`<thead><tr><th>Roll No</th><th>Name</th><th>Class</th><th>Percentage</th><th>Grade</th><th>Rank</th><th>Actions</th></tr></thead>
+      <tbody>${students.map((s,i)=>{
+        const p=parseFloat(pct(s.marks)); const g=grade(p);
+        return `<tr>
+          <td>${s.roll}</td>
+          <td><div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:28px;border-radius:50%;background:${s.color}22;color:${s.color};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;">${s.avatar}</div>${s.name}</div></td>
+          <td>${s.cls}</td>
+          <td><b style="color:var(--accent)">${p}%</b></td>
+          <td><span class="grade-badge ${gradeClass(g)}">${g}</span></td>
+          <td style="color:var(--gold)">#${i+1}</td>
+          <td><button class="btn btn-outline" style="padding:4px 10px;font-size:11px;" onclick="showToast('Editing ${s.name}','info')">Edit</button></td>
+        </tr>`;
+      }).join('')}</tbody>`;
+    }
+  }
+}
+
+function renderSearchResults(list,query){
+  const div=document.getElementById('searchResults');
+  if(!div)return;
+  const filtered = query?list.filter(s=>s.name.toLowerCase().includes(query.toLowerCase())||s.roll.includes(query)):list;
+  if(!filtered.length){div.innerHTML=`<div class="empty-state"><div class="empty-icon">🔍</div><div>No results found for "${query}"</div></div>`;return;}
+  div.innerHTML=filtered.map(s=>{
+    const total=s.marks.reduce((a,b)=>a+b,0); const p=pct(s.marks); const g=grade(parseFloat(p));
+    const clr=parseFloat(p)>=70?'var(--success)':parseFloat(p)>=50?'var(--accent)':'var(--danger)';
+    return `<div class="result-card">
+      <div class="result-avatar" style="background:${s.color}22;color:${s.color}">${s.avatar}</div>
+      <div class="result-info">
+        <h3>${s.name}</h3>
+        <div class="result-meta">Roll: ${s.roll} · ${s.cls} · ${s.sem}</div>
+        <div class="result-subjects">
+          ${s.marks.map((m,i)=>`<div class="subject-pill">${subjects[i]} <span class="score" style="color:${m>=50?'var(--success)':'var(--danger)'}">${m}</span></div>`).join('')}
+        </div>
+      </div>
+      <div class="result-summary">
+        <div class="result-pct" style="color:${clr}">${p}%</div>
+        <div class="result-grade">${total}/600</div>
+        <div class="grade-badge ${gradeClass(g)}">${g}</div>
+        <div class="rank-badge">🏆 #${rank(students,s.roll)}</div>
+        <button class="btn btn-outline" style="margin-top:10px;width:100%;font-size:11px;" onclick="showToast('Downloading result...','success')">⬇️ Download</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function liveSearch(v){ renderSearchResults(students,v); }
+function doSearch(){ renderSearchResults(students,document.getElementById('searchInput').value); }
+function globalSearchFn(v){ if(v.length>1){showPage('search');document.getElementById('searchInput').value=v;renderSearchResults(students,v);} }
+
+function filterToggle(el,filter){
+  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  let filtered=students;
+  if(filter==='Pass') filtered=students.filter(s=>s.marks.every(m=>m>=33));
+  else if(filter==='Fail') filtered=students.filter(s=>s.marks.some(m=>m<33));
+  else if(filter==='A') filtered=students.filter(s=>parseFloat(pct(s.marks))>=80);
+  else if(filter==='B') filtered=students.filter(s=>{const p=parseFloat(pct(s.marks));return p>=70&&p<80;});
+  else if(filter==='Toppers') filtered=[...students].sort((a,b)=>pct(b.marks)-pct(a.marks)).slice(0,3);
+  renderSearchResults(filtered,'');
+}
+
+function autoCalculate(){
+  const ids=['m_math','m_phy','m_chem','m_bio','m_eng','m_cs'];
+  const marks=ids.map(id=>parseInt(document.getElementById(id).value)||0);
+  const total=marks.reduce((a,b)=>a+b,0);
+  const p=(total/600*100).toFixed(1); const g=grade(parseFloat(p));
+  const all_pass=marks.every(m=>m>=33);
+  document.getElementById('calcResult').innerHTML=`
+    <div class="card" style="margin-top:8px;">
+      <div class="fee-row"><div class="fee-label">Total Marks</div><div class="fee-amount" style="color:var(--accent)">${total}/600</div></div>
+      <div class="fee-row"><div class="fee-label">Percentage</div><div class="fee-amount" style="color:var(--accent)">${p}%</div></div>
+      <div class="fee-row"><div class="fee-label">Grade</div><div class="fee-amount"><span class="grade-badge ${gradeClass(g)}">${g}</span></div></div>
+      <div class="fee-row"><div class="fee-label">Result</div><div class="fee-amount" class="${all_pass?'status-pass':'status-fail'}" style="color:${all_pass?'var(--success)':'var(--danger)'}">${all_pass?'✓ PASS':'✗ FAIL'}</div></div>
+    </div>`;
+  showToast(`Calculated: ${p}% – Grade ${g}`,'success');
+}
+
+function switchTab(btn, tabId){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(t=>t.style.display='none');
+  document.getElementById(tabId).style.display='block';
+}
+
+function showModal(){ document.getElementById('modal').classList.add('open'); }
+function closeModal(e){ if(!e||e.target===document.getElementById('modal')) document.getElementById('modal').classList.remove('open'); }
+
+function showToast(msg,type){
+  const area=document.getElementById('toastArea');
+  const colors={success:'var(--success)',danger:'var(--danger)',info:'var(--accent)',warning:'var(--warning)'};
+  const el=document.createElement('div');
+  el.className='toast-msg';
+  el.innerHTML=`<div class="toast-dot" style="background:${colors[type]||colors.info}"></div>${msg}`;
+  area.appendChild(el);
+  setTimeout(()=>el.classList.add('show'),10);
+  setTimeout(()=>{el.classList.remove('show');setTimeout(()=>el.remove(),400);},3000);
+}
+
+function printResult(){
+  showToast('Opening print dialog...','info');
+  setTimeout(()=>window.print(),400);
+}
+function downloadResult(){
+  showToast('Generating PDF... (Use Print → Save as PDF)','success');
+  setTimeout(()=>window.print(),600);
+}
+
+// INIT
+window.onload=()=>{
+  initCharts();
+  initSearch();
+};
+</script>
+</body>
+</html>
